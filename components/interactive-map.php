@@ -115,6 +115,11 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
    showFallback(corridor,'HERE routing did not respond in time.');
    finish();
   },8000);
+  const closeAndSettle=function(){
+   settled=true;
+   clearTimeout(timeoutId);
+   finish();
+  };
   try{
    const request={
     routingMode:'fast',
@@ -137,32 +142,32 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
      const destinationMarker=new H.map.Marker({lat:corridor.destination[0],lng:corridor.destination[1]});
      routeGroup.addObjects([routeLine,destinationMarker]);
      map.getViewModel().setLookAtData({bounds:routeGroup.getBoundingBox(),padding:60});
-     const firstSection=route.sections[0]||{};
-     const summaryData=firstSection.travelSummary||firstSection.summary||{};
-     const distanceKm=Math.round((summaryData.length||0)/1000).toLocaleString();
-     const durationHours=Math.max(1,Math.round((summaryData.duration||0)/3600));
+     const summaryData=route.sections.reduce((acc,section)=>{
+      const sectionSummary=section.travelSummary||section.summary||{};
+      acc.length+=(Number(sectionSummary.length)||0);
+      acc.duration+=(Number(sectionSummary.duration)||0);
+      return acc;
+     },{length:0,duration:0});
+     const distanceKm=Math.max(1,Math.round(summaryData.length/1000)).toLocaleString();
+     const durationHours=Math.max(1,Math.round(summaryData.duration/3600));
      setSummary(corridor.name,`${distanceKm} km by road · approximately ${durationHours} driving hours`,corridor.destinationName,key);
+     closeAndSettle();
     }catch(error){
-     showFallback({...corridor,key},'Routing response could not be rendered.');
+     showFallback(corridor,'Routing response could not be rendered.');
+     closeAndSettle();
     }finally{
-     settled=true;
-     clearTimeout(timeoutId);
-     finish();
+     closeAndSettle();
     }
    },function(){
     if(settled)return;
-    settled=true;
-    showFallback({...corridor,key},'HERE routing did not respond in time.');
-    clearTimeout(timeoutId);
-    finish();
+    showFallback(corridor,'HERE routing did not respond in time.');
+    closeAndSettle();
    });
   }catch(error){
    if(!settled){
-    settled=true;
-    showFallback({...corridor,key},'HERE routing is currently unavailable.');
+    showFallback(corridor,'HERE routing is currently unavailable.');
    }
-   clearTimeout(timeoutId);
-   finish();
+   closeAndSettle();
   }
  }
 
