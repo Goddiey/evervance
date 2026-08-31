@@ -26,8 +26,10 @@ window.initEvervanceOsmMap=function(){
  const origin=[-6.7924,39.2083],routes=window.evervanceCorridors,config=window.evervanceMapConfig,mapNode=document.getElementById('osm-corridor-map'),summary=document.getElementById('route-summary'),loading=document.getElementById('map-loading');
  if(!mapNode||!routes||!window.L||mapNode.dataset.initialized)return;mapNode.dataset.initialized='true';
  const map=L.map(mapNode,{zoomControl:true,worldCopyJump:true}).setView(origin,6);L.tileLayer(config.tileUrl,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
- const syncMapView=function(){map.invalidateSize();map.setView(origin,6,{animate:false});};
- if(document.readyState==='complete'){setTimeout(syncMapView,50);}else{window.addEventListener('load',syncMapView,{once:true});}
+ const syncMapView=function(){map.invalidateSize(true);map.setView(origin,6,{animate:false});};
+ const scheduleSync=function(){requestAnimationFrame(()=>requestAnimationFrame(syncMapView));};
+ if(document.readyState==='complete'){setTimeout(scheduleSync,50);}else{window.addEventListener('load',scheduleSync,{once:true});}
+ if('ResizeObserver' in window){new ResizeObserver(scheduleSync).observe(mapNode);}window.addEventListener('resize',scheduleSync,{passive:true});
  L.circleMarker(origin,{radius:8,color:'#fff',weight:3,fillColor:'#dc2626',fillOpacity:1}).addTo(map).bindTooltip('Dar es Salaam · Origin Hub');
  let routeLayer=null,destinationMarker=null,requestController=null;
  async function showRoute(key){
@@ -35,7 +37,7 @@ window.initEvervanceOsmMap=function(){
   try{const destination=corridor.destination,coordinates=`${origin[1]},${origin[0]};${destination[1]},${destination[0]}`,response=await fetch(`${config.routingUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`,{signal:requestController.signal});if(!response.ok)throw new Error(`Routing service returned ${response.status}`);const result=await response.json();if(result.code!=='Ok'||!result.routes||!result.routes.length)throw new Error('No road route is available.');const route=result.routes[0],latLngs=route.geometry.coordinates.map(point=>[point[1],point[0]]);routeLayer=L.polyline(latLngs,{color:'#f59e0b',weight:6,opacity:.95,lineJoin:'round'}).addTo(map);destinationMarker=L.circleMarker(destination,{radius:7,color:'#fff',weight:3,fillColor:'#1e293b',fillOpacity:1}).addTo(map).bindTooltip(corridor.destinationName);map.fitBounds(routeLayer.getBounds(),{padding:[45,45],maxZoom:8});const kilometres=Math.round(route.distance/1000).toLocaleString(),hours=Math.round(route.duration/3600);summary.innerHTML=`<span class="material-symbols-outlined">local_shipping</span><div><small>Dar es Salaam → ${escapeHtml(corridor.destinationName)}</small><h3>${escapeHtml(corridor.name)}</h3><p>${kilometres} km by road · approximately ${hours} driving hours</p><a href="/?page=contact&corridor=${encodeURIComponent(key)}">Request a quote for this corridor →</a></div>`;
   }catch(error){if(error.name==='AbortError')return;summary.innerHTML=`<span class="material-symbols-outlined">warning</span><div><small>Route unavailable</small><h3>${escapeHtml(corridor.name)}</h3><p>The road-routing service is temporarily unavailable. Please try again.</p></div>`;}finally{loading.classList.remove('visible');}
  }
- function escapeHtml(value){const element=document.createElement('span');element.textContent=value;return element.innerHTML;}document.querySelectorAll('[data-corridor]').forEach(button=>button.addEventListener('click',()=>showRoute(button.dataset.corridor)));const firstKey=Object.keys(routes)[0];if(firstKey)showRoute(firstKey);setTimeout(()=>map.invalidateSize(),0);
+ function escapeHtml(value){const element=document.createElement('span');element.textContent=value;return element.innerHTML;}document.querySelectorAll('[data-corridor]').forEach(button=>button.addEventListener('click',()=>showRoute(button.dataset.corridor)));const firstKey=Object.keys(routes)[0];if(firstKey)showRoute(firstKey);scheduleSync();setTimeout(scheduleSync,300);
 };
 </script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" onload="initEvervanceOsmMap()"></script>
 </section>
