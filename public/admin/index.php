@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/Auth.php';
 
+$needsSetup = !UserService::hasUsers();
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
-
-    if (Auth::attemptLogin($username, $password)) {
-        header('Location: /admin/dashboard.php');
-        exit;
-    }
-
-    $error = 'Invalid username or password.';
+    try {
+        if ($needsSetup) {
+            $confirmation = (string) ($_POST['password_confirmation'] ?? '');
+            if (!hash_equals($password, $confirmation)) {throw new InvalidArgumentException('The passwords do not match.');}
+            $user = UserService::createFirst($username, trim((string)($_POST['display_name']??'')), $password);
+            Auth::login($user);
+            header('Location: /admin/dashboard.php');exit;
+        }
+        if (Auth::attemptLogin($username, $password)) {header('Location: /admin/dashboard.php');exit;}
+        $error = 'Invalid username or password.';
+    } catch (Throwable $exception) {$error=$exception->getMessage();}
 } else {
     $error = null;
 }
@@ -47,9 +53,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="login-box">
             <img src="/assets/brand/evervance-mark.png" alt="Evervance" style="width:72px;height:72px;object-fit:contain;margin-bottom:14px;">
             <span class="eyebrow alt">Evervance admin</span>
-            <h1>Sign in</h1>
-            <p>Use your Evervance admin account to review quote requests.</p>
+            <h1><?= $needsSetup ? 'Create administrator' : 'Sign in' ?></h1>
+            <p><?= $needsSetup ? 'Set up the first database-managed administrator account.' : 'Use your Evervance admin account to review quote requests.' ?></p>
             <form class="login-form" method="post">
+                <?php if ($needsSetup): ?><label><span>Display name</span><input type="text" name="display_name" autocomplete="name" required></label><?php endif; ?>
                 <label>
                     <span>Username</span>
                     <input type="text" name="username" autocomplete="username" required>
@@ -58,7 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span>Password</span>
                     <input type="password" name="password" autocomplete="current-password" required>
                 </label>
-                <button class="btn btn-primary" type="submit">Log in</button>
+                <?php if ($needsSetup): ?><label><span>Confirm password</span><input type="password" name="password_confirmation" autocomplete="new-password" minlength="12" required></label><?php endif; ?>
+                <button class="btn btn-primary" type="submit"><?= $needsSetup ? 'Create account' : 'Log in' ?></button>
                 <?php if ($error): ?><div class="error"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             </form>
         </div>

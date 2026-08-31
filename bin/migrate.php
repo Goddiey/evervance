@@ -11,7 +11,7 @@ require_once dirname(__DIR__) . '/app/Database.php';
 
 $pdo = Database::getConnection();
 if (!$pdo) {
-    fwrite(STDERR, "Unable to connect to the configured database. Check the DB_* values in .env.\n");
+    fwrite(STDERR, "Unable to connect to the configured database. Check the db values in app/config.php.\n");
     exit(1);
 }
 
