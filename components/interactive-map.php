@@ -113,8 +113,10 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
   if(!corridor)return;
   buttons.forEach(button=>button.classList.toggle('active',button.dataset.corridor===key));
   loading.classList.add('visible');
+  const controller=new AbortController();
+  const timeoutId=setTimeout(()=>controller.abort(),8000);
   try{
-   const response=await fetch(`https://router.project-osrm.org/route/v1/driving/${origin[0]},${origin[1]};${corridor.destination[1]},${corridor.destination[0]}?overview=full&geometries=geojson&steps=false`);
+   const response=await fetch(`https://router.project-osrm.org/route/v1/driving/${origin[0]},${origin[1]};${corridor.destination[1]},${corridor.destination[0]}?overview=full&geometries=geojson&steps=false`,{signal:controller.signal});
    if(!response.ok)throw new Error(`Routing service returned ${response.status}`);
    const result=await response.json();
    if(result.code!=='Ok'||!result.routes||!result.routes.length)throw new Error('No road route is available.');
@@ -127,8 +129,13 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
    view.fit(extent,{padding:[60,60,60,60],maxZoom:8,duration:350});
    setSummary(corridor,Math.round(route.distance/1000),Math.round(route.duration/3600));
   }catch(error){
-   summary.innerHTML=`<span class="material-symbols-outlined">warning</span><div><small>Route unavailable</small><h3>${escapeHtml(corridor.name)}</h3><p>The road-routing service is temporarily unavailable. Please try again.</p></div>`;
+   const fallbackCoordinates=[ol.proj.fromLonLat(origin),ol.proj.fromLonLat(corridor.destination.slice().reverse())];
+   routeFeature.setGeometry(new ol.geom.LineString(fallbackCoordinates));
+   destinationFeature.setGeometry(new ol.geom.Point(ol.proj.fromLonLat(corridor.destination.slice().reverse())));
+   map.getView().fit(routeFeature.getGeometry().getExtent(),{padding:[60,60,60,60],maxZoom:6,duration:0});
+   summary.innerHTML=`<span class="material-symbols-outlined">warning</span><div><small>Route limited</small><h3>${escapeHtml(corridor.name)}</h3><p>The live routing service did not respond in time, so we are showing a direct corridor preview instead.</p></div>`;
   }finally{
+   clearTimeout(timeoutId);
    loading.classList.remove('visible');
   }
  }
