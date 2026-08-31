@@ -126,7 +126,7 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
     transportMode:'car',
     origin:`${origin.lat},${origin.lng}`,
     destination:`${corridor.destination[0]},${corridor.destination[1]}`,
-    return:'polyline'
+    return:'polyline,summary,travelSummary'
    };
    const router=platform.getRoutingService(null,8);
    router.calculateRoute(request,function(result){
@@ -143,7 +143,7 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
      routeGroup.addObjects([routeLine,destinationMarker]);
      map.getViewModel().setLookAtData({bounds:routeGroup.getBoundingBox(),padding:60});
      const summaryData=route.sections.reduce((acc,section)=>{
-      const sectionSummary=section.travelSummary||section.summary||{};
+      const sectionSummary=section.summary||section.travelSummary||{};
       acc.length+=(Number(sectionSummary.length)||0);
       acc.duration+=(Number(sectionSummary.duration)||0);
       return acc;
@@ -156,7 +156,7 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
      showFallback(corridor,'Routing response could not be rendered.');
      closeAndSettle();
     }finally{
-     closeAndSettle();
+     finish();
     }
    },function(){
     if(settled)return;
