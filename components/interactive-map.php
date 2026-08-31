@@ -25,7 +25,9 @@ window.evervanceMapConfig=<?= json_encode(['tileUrl'=>$tileUrl,'routingUrl'=>$ro
 window.initEvervanceOsmMap=function(){
  const origin=[-6.7924,39.2083],routes=window.evervanceCorridors,config=window.evervanceMapConfig,mapNode=document.getElementById('osm-corridor-map'),summary=document.getElementById('route-summary'),loading=document.getElementById('map-loading');
  if(!mapNode||!routes||!window.L||mapNode.dataset.initialized)return;mapNode.dataset.initialized='true';
- const map=L.map(mapNode,{zoomControl:true}).setView([-7.7,33.5],5);L.tileLayer(config.tileUrl,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+ const map=L.map(mapNode,{zoomControl:true,worldCopyJump:true}).setView(origin,6);L.tileLayer(config.tileUrl,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+ const syncMapView=function(){map.invalidateSize();map.setView(origin,6,{animate:false});};
+ if(document.readyState==='complete'){setTimeout(syncMapView,50);}else{window.addEventListener('load',syncMapView,{once:true});}
  L.circleMarker(origin,{radius:8,color:'#fff',weight:3,fillColor:'#dc2626',fillOpacity:1}).addTo(map).bindTooltip('Dar es Salaam · Origin Hub');
  let routeLayer=null,destinationMarker=null,requestController=null;
  async function showRoute(key){
