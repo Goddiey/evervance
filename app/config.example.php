@@ -14,4 +14,9 @@ return [
         'username' => 'cpaneluser_dbuser',
         'password' => 'change-this-database-password',
     ],
+    'maps' => [
+        'provider' => 'here',
+        'here_api_key' => 'YOUR_HERE_API_KEY',
+        'here_app_id' => '',
+    ],
 ];

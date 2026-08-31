@@ -33,8 +33,9 @@ $config = [
         'same_site' => 'Lax',
     ],
     'maps' => [
-        'tile_url' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        'routing_url' => 'https://router.project-osrm.org',
+        'provider' => 'here',
+        'here_api_key' => '',
+        'here_app_id' => '',
     ],
     'company' => [
         'legal_name' => 'Evervance Company Limited',
@@ -61,6 +62,4 @@ if (in_array($timezone, timezone_identifiers_list(), true)) {
 }
 
 $config['app']['url'] = rtrim((string) $config['app']['url'], '/');
-$config['maps']['routing_url'] = rtrim((string) $config['maps']['routing_url'], '/');
-
 return $config;
