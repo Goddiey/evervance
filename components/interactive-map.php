@@ -108,11 +108,12 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
   loading.classList.add('visible');
   clearRoute();
   let settled=false;
+  const finish=function(){loading.classList.remove('visible');};
   const timeoutId=setTimeout(()=>{
    if(settled)return;
    settled=true;
    showFallback(corridor,'HERE routing did not respond in time.');
-   loading.classList.remove('visible');
+   finish();
   },8000);
   try{
    const request={
@@ -137,7 +138,7 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
      routeGroup.addObjects([routeLine,destinationMarker]);
      map.getViewModel().setLookAtData({bounds:routeGroup.getBoundingBox(),padding:60});
      const firstSection=route.sections[0]||{};
-     const summaryData=firstSection.summary||{};
+     const summaryData=firstSection.travelSummary||firstSection.summary||{};
      const distanceKm=Math.round((summaryData.length||0)/1000).toLocaleString();
      const durationHours=Math.max(1,Math.round((summaryData.duration||0)/3600));
      setSummary(corridor.name,`${distanceKm} km by road · approximately ${durationHours} driving hours`,corridor.destinationName,key);
@@ -146,14 +147,14 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
     }finally{
      settled=true;
      clearTimeout(timeoutId);
-     loading.classList.remove('visible');
+     finish();
     }
    },function(){
     if(settled)return;
     settled=true;
     showFallback({...corridor,key},'HERE routing did not respond in time.');
     clearTimeout(timeoutId);
-    loading.classList.remove('visible');
+    finish();
    });
   }catch(error){
    if(!settled){
@@ -161,7 +162,7 @@ window.evervanceCorridors=<?= json_encode($routeData, JSON_UNESCAPED_SLASHES | J
     showFallback({...corridor,key},'HERE routing is currently unavailable.');
    }
    clearTimeout(timeoutId);
-   loading.classList.remove('visible');
+   finish();
   }
  }
 
